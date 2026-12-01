@@ -41,7 +41,7 @@ export function createEngine(): Engine {
     },
 
     getVars() {
-      return {};
+      return control.vars?.() ?? {};
     },
   };
 }

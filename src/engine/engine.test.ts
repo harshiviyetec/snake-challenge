@@ -22,7 +22,7 @@ describe("createEngine smoke test", () => {
   });
 });
 
-describe("createEngine (skeleton)", () => {
+describe("createEngine", () => {
   it("loads a program without errors and runs it", async () => {
     const { engine, errors, host } = setup();
     expect(engine.load('say "hi"')).toEqual([]);
@@ -56,7 +56,7 @@ describe("createEngine (skeleton)", () => {
     expect(host.frames).toBe(1);
   });
 
-  it("has no variables yet", () => {
+  it("has no variables before it runs", () => {
     expect(createEngine().getVars()).toEqual({});
   });
 });
