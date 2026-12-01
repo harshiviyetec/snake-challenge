@@ -1,5 +1,5 @@
 note settings the judge can change
-set speed to 100
+set speed to 120
 set snake_color to light green
 set food_color to light red
 set cell to 8
