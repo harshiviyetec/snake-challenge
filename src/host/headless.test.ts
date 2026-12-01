@@ -49,6 +49,43 @@ describe("HeadlessHost graphics", () => {
     expect(count(h, 4)).toBe(320);
   });
 
+  it("draws huge lines quickly and still crosses the screen", () => {
+    const h = new HeadlessHost();
+    const t = performance.now();
+    h.line(-2e9, 100, 2e9, 100, 4);
+    expect(count(h, 4)).toBe(320); // the whole row
+    h.line(160, -1e12, 160, 1e12, 5);
+    h.line(-1e9, -1e9, 1e9, 1e9, 6); // the y = x diagonal
+    expect(performance.now() - t).toBeLessThan(200);
+    expect(h.point(160, 0)).toBe(5);
+    expect(h.point(160, 199)).toBe(5);
+    expect(h.point(50, 50)).toBe(6);
+    expect(h.point(199, 199)).toBe(6);
+  });
+
+  it("ignores lines with infinite or NaN ends, and lines fully off one side", () => {
+    const h = new HeadlessHost();
+    h.line(0, 0, Infinity, 0, 7);
+    h.line(-Infinity, 5, 10, 5, 7);
+    h.line(NaN, 0, 10, 10, 7);
+    h.line(-50, -5, 400, -1, 7);
+    expect(count(h, 7)).toBe(0);
+  });
+
+  it("draws or skips huge circles quickly", () => {
+    const h = new HeadlessHost();
+    const t = performance.now();
+    h.circle(160, 100, 1e9, 8); // screen is inside the ring
+    h.circle(5e9, 5e9, 10, 8); // far away
+    h.circle(160, 100, Infinity, 8);
+    expect(count(h, 8)).toBe(0);
+    h.circle(160 - 1e8, 100, 1e8, 9); // right edge of the circle is x = 160
+    expect(performance.now() - t).toBeLessThan(200);
+    expect(h.point(160, 100)).toBe(9);
+    expect(h.point(160, 0)).toBe(9);
+    expect(h.point(161, 100)).toBe(0);
+  });
+
   it("draws a circle through its four extreme points, hollow inside", () => {
     const h = new HeadlessHost();
     h.circle(160, 100, 10, 2);
