@@ -1,11 +1,12 @@
-10 T=TIMER
-20 FOR F=1 TO 10
-30  FOR Y=0 TO 199
-40   FOR X=0 TO 319
-50    PSET X,Y,(X+Y+F) MOD 16
-60   NEXT X
-70  NEXT Y
-80 NEXT F
-90 E=TIMER-T
-100 PRINT "10 FRAMES: ";E;" S"
-110 PRINT 640000/E;" PX/S"
+note pixels per second: 10 full screens of dots
+set t to time
+count f from 1 to 10
+  count y from 0 to 199
+    count x from 0 to 319
+      dot at x, y in (x + y + f) mod 16
+    end
+  end
+end
+set e to time - t
+say "10 FRAMES: " + e + " S"
+say (640000 / e) + " PX/S"

@@ -1,8 +1,9 @@
-10 T=TIMER
-20 S=0
-30 FOR I=1 TO 1000000
-40  S=S+I
-50 NEXT I
-60 E=TIMER-T
-70 PRINT "1M ADDS: ";E;" S"
-80 PRINT 2000000/E;" STMT/S"
+note statements per second: 1 million loop passes, 2 statements each
+set t to time
+set s to 0
+count i from 1 to 1000000
+  add i to s
+end
+set e to time - t
+say "1M ADDS: " + e + " S"
+say (2000000 / e) + " STMT/S"

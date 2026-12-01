@@ -1,8 +1,7 @@
-10 CLS
-20 COLOR 2
-30 FOR R=10 TO 90 STEP 10
-40   CIRCLE 160,100,R
-50 NEXT R
-60 COLOR 4
-70 LINE 0,100,320,100
-80 TEXT 10,10,"RINGS"
+note nine green circles, a red line through the centre, and a label
+clear screen
+count r from 10 to 90 by 10
+  circle at 160, 100 size r in green
+end
+line from 0, 100 to 320, 100 in red
+write "RINGS" at 10, 10
