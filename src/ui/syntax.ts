@@ -1,33 +1,37 @@
 // Owner: Person B. Editor colours and auto-indent rules for the plain-English language.
-// Only for looks: the engine (Person A) decides what is valid. Words come from the language's
-// instruction tree (src/engine/ast.ts) and the team's programs.
+// Only for looks: the engine (Person A) decides what is valid. Words follow the BASIC Language
+// Contract (§2 reserved words, §3–§7 instructions and built-ins).
 
 const CONTROL = new Set([
   "if", "then", "otherwise", "end", "forever", "repeat", "times", "until", "while",
-  "count", "from", "to", "by", "leave", "stop", "jump", "do", "give", "back",
+  "count", "from", "to", "by", "leave", "loop", "stop", "jump", "do", "give", "back",
 ]);
 
 const COMMAND = new Set([
-  "set", "say", "ask", "into", "wait", "ms", "make", "list", "with", "put", "at", "start", "of",
-  "add", "take", "remove", "last", "first", "item", "length", "clear", "screen", "write", "in",
-  "filled", "box", "circle", "size", "line", "dot", "use", "color", "colour", "sound", "for",
-  "beep", "play", "key", "time", "random", "round",
+  // instructions (§3–§6)
+  "set", "say", "ask", "into", "wait", "ms", "second", "seconds", "next", "frame", "make", "list",
+  "with", "put", "at", "start", "of", "add", "take", "remove", "last", "first", "item", "length",
+  "clear", "screen", "write", "in", "filled", "box", "circle", "size", "line", "dot", "use",
+  "color", "colour", "sound", "for", "beep", "play", "key", "time", "random",
+  // built-in functions (§7)
+  "round", "floor", "abs", "sqrt", "sin", "cos", "atan", "min", "max", "upper", "lower", "part",
+  "number", "text", "letter", "code",
 ]);
 
-const OPERATOR = new Set(["and", "or", "not", "is", "less", "more", "than", "contains", "mod"]);
+const OPERATOR = new Set(["and", "or", "not", "is", "less", "more", "than", "least", "most", "contains", "mod"]);
 
 const VALUE = new Set(["yes", "no"]);
 
-/** Colour names → palette number (CONTRACT §2), so the editor can underline them in that colour. */
+/** Colour names → palette number (Language Contract §5), so the editor can underline them in that colour. */
 export const COLOR_NAMES: Record<string, number> = {
-  black: 0, blue: 1, green: 2, cyan: 3, red: 4, magenta: 5, brown: 6, grey: 7, gray: 7,
+  black: 0, blue: 1, green: 2, cyan: 3, red: 4, magenta: 5, brown: 6,
   "light grey": 7, "light gray": 7, "dark grey": 8, "dark gray": 8, "light blue": 9,
-  "light green": 10, "light cyan": 11, "light red": 12, "light magenta": 13, yellow: 14, white: 15,
+  "light green": 10, "light cyan": 11, "light red": 12, pink: 13, yellow: 14, white: 15,
 };
 
 // One alternative per kind, tried left to right. Two-word colours come before single words.
 const TOKEN =
-  /("[^"]*"?)|(\d*\.\d+|\d+)|\b((?:light|dark)\s+(?:grey|gray|blue|green|cyan|red|magenta))\b|([a-z_]\w*)|(\s+)|([\s\S])/gi;
+  /("[^"]*"?)|(\d*\.\d+|\d+)|\b((?:light|dark)\s+(?:grey|gray|blue|green|cyan|red))\b|([a-z_]\w*)|(\s+)|([\s\S])/gi;
 
 const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const span = (cls: string, text: string) => `<span class="${cls}">${escape(text)}</span>`;

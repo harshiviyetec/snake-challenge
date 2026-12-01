@@ -15,7 +15,6 @@ count i from 3 to 0 by -1
   say 12 / i
 end
 `,
-  // TODO(B): check the exact wording of \`ask\` with Person A's language contract.
   "Ask": `note PAGE CHECK: ask
 ask "WHAT IS YOUR NAME? " into name
 ask "WHERE DO YOU LIVE? " into town
@@ -23,8 +22,8 @@ say "HELLO, " + name + " FROM " + town
 `,
 };
 
-/** The message the self-test uses for the "Running error" check (the real engine has its own). */
-export const DIVIDE_BY_ZERO = "You can't divide by zero.";
+/** Language Contract §8's message for dividing by zero. */
+export const DIVIDE_BY_ZERO = "Can't divide by zero.";
 
 export type PageCheck = { kind: "running-error"; line: number } | { kind: "ask" };
 

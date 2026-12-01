@@ -30,6 +30,15 @@ describe("editor colours", () => {
     expect(pieces("write \"HI\" at 4, 4 in white")).toContain("t-color c15:white");
   });
 
+  it("follows the Language Contract's words and colour names", () => {
+    expect(pieces("use color pink")).toContain("t-color c13:pink");
+    expect(pieces("set c to color at x, y")).toEqual(expect.arrayContaining(["t-command:color", "t-command:at"]));
+    expect(pieces("wait 0.5 seconds")).toContain("t-command:seconds");
+    expect(pieces("wait for next frame")).toEqual(["t-command:wait", "t-command:for", "t-command:next", "t-command:frame"]);
+    expect(pieces("if x is at least 5 then leave loop")).toEqual(expect.arrayContaining(["t-operator:least", "t-control:loop"]));
+    expect(pieces("set n to sqrt(abs(x))")).toEqual(expect.arrayContaining(["t-command:sqrt", "t-command:abs"]));
+  });
+
   it("marks labels and routine names", () => {
     expect(pieces("gameover:")).toEqual(["t-label:gameover"]);
     expect(pieces("jump to gameover")).toEqual(["t-control:jump", "t-control:to", "t-label:gameover"]);
