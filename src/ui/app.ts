@@ -14,16 +14,16 @@ import { ConsoleView } from "./console";
 import { DemoEngine } from "./demo-engine";
 import { setupEditor } from "./editor";
 
-const STORAGE_KEY = "basic-snake:source";
+// v2: the plain-English language. A program saved in the old line-numbered BASIC is not reloaded.
+const STORAGE_KEY = "basic-snake:source:v2";
 
-const STARTER = `10 REM BASIC SNAKE CHALLENGE
-20 CLS
-30 FOR R=10 TO 90 STEP 10
-40   CIRCLE 160,100,R,R/10
-50 NEXT R
-60 TEXT 112,96,"READY.",15
-70 PRINT "HELLO FROM BASIC"
-80 END
+const STARTER = `note BASIC SNAKE CHALLENGE - press Run or Ctrl+Enter
+clear screen
+count r from 10 to 90 by 10
+  circle at 160, 100 size r in r / 10
+end
+write "READY." at 136, 96 in white
+say "HELLO FROM BASIC"
 `;
 
 /** Every .bas file in programs/, keyed like "examples/move-dot.bas". */
@@ -41,9 +41,9 @@ const STATE_LABEL: Record<State, string> = {
   error: "Error",
 };
 
-/** CONTRACT §7 format: "?<KIND> ERROR IN <line>". Accepts a full message or just the kind. */
+/** The language's error format, "Line 3: message" (line 1 = first editor line). */
 export function formatError(e: CompileError): string {
-  return e.message.startsWith("?") ? e.message : `?${e.message.toUpperCase()} ERROR IN ${e.line}`;
+  return `Line ${e.line}: ${e.message}`;
 }
 
 function createEngine(): { engine: Engine; real: boolean } {
@@ -133,7 +133,7 @@ export function startApp(): void {
     failed = true;
     const msg = formatError(e);
     if (term.lastLine() !== msg) term.printStyled(msg + "\n", "err"); // the engine may print it too
-    editor.markError(e.line, msg.replace(/^\?/, ""));
+    editor.markError(e.line, e.message);
   }
 
   engine.onError(showError);
@@ -154,7 +154,7 @@ export function startApp(): void {
     const errors = engine.load(editor.value);
     if (errors.length > 0) {
       errors.forEach(showError);
-      editor.markError(errors[0].line, formatError(errors[0]).replace(/^\?/, ""));
+      editor.markError(errors[0].line, errors[0].message);
       finish();
       return;
     }

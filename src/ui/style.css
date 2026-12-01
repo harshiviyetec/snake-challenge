@@ -350,14 +350,33 @@ kbd {
   transform-origin: left center;
   animation: mark-in 0.4s var(--ease) both;
 }
+/* The message hangs just under the marked line, so the line itself stays readable. */
 .error-mark span {
-  font: 600 11px var(--mono);
+  position: absolute;
+  right: 14px;
+  top: calc(100% + 4px);
+  max-width: calc(100% - 40px);
+  white-space: normal;
+  font: 600 11.5px/1.4 var(--mono);
   color: var(--danger);
   background: var(--surface);
-  padding: 1px 7px;
-  border-radius: 5px;
-  border: 1px solid var(--danger-soft);
-  animation: fade-left 0.45s 0.08s var(--ease) both;
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--danger);
+  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.5);
+  animation: drop-in 0.4s 0.08s var(--ease) both;
+}
+.error-mark span::before {
+  content: "";
+  position: absolute;
+  right: 18px;
+  top: -5px;
+  width: 8px;
+  height: 8px;
+  background: var(--surface);
+  border-left: 1px solid var(--danger);
+  border-top: 1px solid var(--danger);
+  transform: rotate(45deg);
 }
 
 /* ---- screen ------------------------------------------------------------- */
@@ -507,6 +526,10 @@ kbd {
 }
 @keyframes fade-left {
   from { opacity: 0; transform: translateX(-6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes drop-in {
+  from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: none; }
 }
 @keyframes slide-up {

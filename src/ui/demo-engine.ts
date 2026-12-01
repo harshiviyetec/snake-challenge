@@ -1,11 +1,13 @@
 // Owner: Person B. Stand-in Engine so the screen, keyboard, font and sound can be tried before
-// the real engine (Person A) exists. It doesn't run BASIC: it plays a screen self-test, or fakes
-// the result a page-check program asks for (checks.ts) so errors and INPUT can be tried too.
+// the real engine (Person A) exists. It doesn't run programs: it plays a screen self-test, or fakes
+// the result a page-check program asks for (checks.ts), so errors and `ask` can be tried too.
+// Grammar errors are real: they come from Person A's lexer.
 // app.ts switches to the real createEngine() automatically as soon as src/engine exports it.
 
 import type { CompileError, Engine } from "../engine";
+import { lex } from "../engine/lexer";
 import type { Host } from "../host/types";
-import { parsePageCheck, type PageCheck } from "./checks";
+import { DIVIDE_BY_ZERO, parsePageCheck, type PageCheck } from "./checks";
 
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
@@ -17,42 +19,41 @@ export class DemoEngine implements Engine {
 
   load(source: string): CompileError[] {
     this.check = parsePageCheck(source);
-    const c = this.check;
-    return c?.kind === "error" && c.message === "SYNTAX" ? [{ line: c.line, message: "SYNTAX" }] : [];
+    return lex(source).errors;
   }
 
   async run(host: Host): Promise<void> {
     this.stopped = false;
     const c = this.check;
-    if (c?.kind === "input") return this.runInputCheck(host);
-    if (c?.kind === "error") return this.runErrorCheck(host, c.line, c.message);
+    if (c?.kind === "ask") return this.runAskCheck(host);
+    if (c?.kind === "running-error") return this.runErrorCheck(host, c.line);
     return this.runSelfTest(host);
   }
 
-  /** Same output as the "INPUT" page check would give with the real engine. */
-  private async runInputCheck(host: Host): Promise<void> {
+  /** Same output as the "Ask" page check would give with the real engine. */
+  private async runAskCheck(host: Host): Promise<void> {
     const name = await host.input("WHAT IS YOUR NAME? ");
-    if (this.stopped) return this.break(host, 20);
-    const age = await host.input("HOW OLD ARE YOU? ");
-    if (this.stopped) return this.break(host, 30);
-    this.vars = { N$: name, A: Number(age) || 0 };
-    host.print(`HELLO, ${name}! NEXT YEAR YOU WILL BE ${(Number(age) || 0) + 1}\n`);
+    if (this.stopped) return this.stoppedEarly(host);
+    const town = await host.input("WHERE DO YOU LIVE? ");
+    if (this.stopped) return this.stoppedEarly(host);
+    this.vars = { name, town };
+    host.print(`HELLO, ${name} FROM ${town}\n`);
   }
 
-  /** Prints a little, then reports a runtime error, like the "Runtime error" page check. */
-  private async runErrorCheck(host: Host, line: number, message: string): Promise<void> {
-    host.print("COUNTING DOWN...\n");
+  /** Prints a little, then reports a running error, like the "Running error" page check. */
+  private async runErrorCheck(host: Host, line: number): Promise<void> {
+    host.print("counting down...\n");
     for (const i of [3, 2, 1]) {
       host.print(`${12 / i}\n`);
       await nextFrame();
-      if (this.stopped) return this.break(host, line);
+      if (this.stopped) return this.stoppedEarly(host);
     }
-    this.vars = { I: 0 };
-    this.errorCb({ line, message });
+    this.vars = { i: 0 };
+    this.errorCb({ line, message: DIVIDE_BY_ZERO });
   }
 
-  private break(host: Host, line: number): void {
-    host.print(`BREAK IN ${line}\n`);
+  private stoppedEarly(host: Host): void {
+    host.print("STOPPED\n");
   }
 
   private async runSelfTest(host: Host): Promise<void> {
@@ -86,11 +87,11 @@ export class DemoEngine implements Engine {
       host.rect(x - 2, y - 2, 5, 5, 14);
       host.present();
 
-      this.vars = { X: x, Y: y, T: t };
+      this.vars = { x, y, t };
       t++;
       await nextFrame();
     }
-    host.print("BREAK\n");
+    host.print("STOPPED\n");
   }
 
   stop(): void {

@@ -1,9 +1,9 @@
-// Owner: Person B. Code editor: a plain textarea plus a band that marks the line that failed
-// (CONTRACT §7). Syntax colours are Tier 4.
+// Owner: Person B. Code editor: a plain textarea plus a band that marks the line that failed.
+// Errors count editor lines, 1 = first line (the language has no line numbers). Syntax colours are Tier 4.
 
 export interface Editor {
   value: string;
-  /** Mark the BASIC line with this number (or clear the mark with null). */
+  /** Mark editor line `line` (1 = first line), or clear the mark with null. */
   markError(line: number | null, message?: string): void;
   onChange(cb: (source: string) => void): void;
   focus(): void;
@@ -16,8 +16,6 @@ export interface EditorParts {
   caret: HTMLElement;
 }
 
-const LINE_NUMBER = /^\s*(\d+)/;
-
 export function setupEditor(parts: EditorParts, initial: string): Editor {
   const { textarea: el, mark, markText, caret } = parts;
   const listeners: ((s: string) => void)[] = [];
@@ -25,12 +23,11 @@ export function setupEditor(parts: EditorParts, initial: string): Editor {
 
   el.value = initial;
 
-  /** Which textarea row holds BASIC line `n` (-1 if none). */
-  const rowOf = (n: number) =>
-    el.value.split("\n").findIndex((text) => {
-      const m = LINE_NUMBER.exec(text);
-      return m !== null && Number(m[1]) === n;
-    });
+  /** Textarea row (0-based) for editor line `n` (1 = first line), or -1 if there's no such line. */
+  const rowOf = (n: number) => {
+    const rows = el.value.split("\n").length;
+    return Number.isInteger(n) && n >= 1 && n <= rows ? n - 1 : -1;
+  };
 
   const metrics = () => {
     const cs = getComputedStyle(el);
@@ -56,13 +53,10 @@ export function setupEditor(parts: EditorParts, initial: string): Editor {
     }
   }
 
-  /** Shows the BASIC line number the cursor is on, e.g. "LINE 30". */
+  /** Shows the line the cursor is on, counted like error messages count them ("Line 3"). */
   function updateCaret(): void {
-    const before = el.value.slice(0, el.selectionStart);
-    const row = before.split("\n").length - 1;
-    const text = el.value.split("\n")[row] ?? "";
-    const m = LINE_NUMBER.exec(text);
-    caret.textContent = m ? `LINE ${m[1]}` : `ROW ${row + 1}`;
+    const line = el.value.slice(0, el.selectionStart).split("\n").length;
+    caret.textContent = `Line ${line}`;
   }
 
   function changed(): void {

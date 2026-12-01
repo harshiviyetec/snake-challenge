@@ -1,22 +1,30 @@
 import { describe, expect, it } from "vitest";
+import { lex } from "../engine/lexer";
 import { PAGE_CHECKS, parsePageCheck } from "./checks";
 
 describe("page checks", () => {
-  it("reads what each built-in check expects", () => {
-    expect(parsePageCheck(PAGE_CHECKS["Syntax error"])).toEqual({ kind: "error", message: "SYNTAX", line: 30 });
-    expect(parsePageCheck(PAGE_CHECKS["Runtime error"])).toEqual({ kind: "error", message: "DIVISION BY ZERO", line: 40 });
-    expect(parsePageCheck(PAGE_CHECKS["INPUT"])).toEqual({ kind: "input" });
+  it("reads what the running-error and ask checks expect", () => {
+    expect(parsePageCheck(PAGE_CHECKS["Running error"])).toEqual({ kind: "running-error", line: 4 });
+    expect(parsePageCheck(PAGE_CHECKS["Ask"])).toEqual({ kind: "ask" });
   });
 
   it("ignores ordinary programs", () => {
-    expect(parsePageCheck('10 REM SNAKE\n20 PRINT "HI"\n')).toBeNull();
-    expect(parsePageCheck("10 REM PAGE CHECK: SOMETHING ELSE\n")).toBeNull();
+    expect(parsePageCheck('note SNAKE\nsay "hi"\n')).toBeNull();
+    expect(parsePageCheck("note PAGE CHECK: something else\n")).toBeNull();
   });
 
-  it("points each error check at a line that exists in the program", () => {
-    for (const source of Object.values(PAGE_CHECKS)) {
-      const check = parsePageCheck(source);
-      if (check?.kind === "error") expect(source).toMatch(new RegExp(`^${check.line} `, "m"));
-    }
+  it("has a grammar error the lexer finds on line 3, and no others", () => {
+    expect(lex(PAGE_CHECKS["Grammar error"]).errors).toEqual([
+      { line: 3, message: 'This text has no closing quote (").' },
+    ]);
+    expect(lex(PAGE_CHECKS["Running error"]).errors).toEqual([]);
+    expect(lex(PAGE_CHECKS["Ask"]).errors).toEqual([]);
+  });
+
+  it("points the running error at the line that divides", () => {
+    const source = PAGE_CHECKS["Running error"];
+    const check = parsePageCheck(source);
+    expect(check?.kind).toBe("running-error");
+    if (check?.kind === "running-error") expect(source.split("\n")[check.line - 1]).toContain("12 / i");
   });
 });
