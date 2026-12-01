@@ -5,7 +5,7 @@ set hair_color to light blue
 set cell to 10
 
 note JYOTI'S SNAKE - a pink snake with flowing blue hair
-note Arrow keys steer. Eat the flowers, don't hit the walls or yourself.
+note Arrow keys steer. Eat the burgers, don't hit the walls or yourself.
 
 set cols to floor(320 / cell)
 set rows to floor(200 / cell)
@@ -62,7 +62,7 @@ forever
   add 1 to tick
   clear screen
   do draw_grid
-  do draw_flower fx * cell, fy * cell
+  do draw_burger fx * cell, fy * cell
   do draw_body
   do draw_head
   do draw_score
@@ -185,15 +185,24 @@ to draw_head
   end
 end
 
-to draw_flower x0, y0
-  note a daisy: four white petals around a yellow middle
-  set px0 to x0 + half
-  set py0 to y0 + half
-  filled box at px0 - 1, y0 + 1 size 3 by 3 in white
-  filled box at px0 - 1, y0 + cell - 4 size 3 by 3 in white
-  filled box at x0 + 1, py0 - 1 size 3 by 3 in white
-  filled box at x0 + cell - 4, py0 - 1 size 3 by 3 in white
-  filled box at px0 - 1, py0 - 1 size 3 by 3 in yellow
+to draw_burger x0, y0
+  note a burger, top to bottom: sesame bun, lettuce, cheese, patty, bottom bun
+  note (drawn for 10 x 10 cells)
+  filled box at x0 + 2, y0 size 6 by 1 in brown
+  filled box at x0 + 1, y0 + 1 size 8 by 2 in brown
+  dot at x0 + 3, y0 + 1 in white
+  dot at x0 + 6, y0 + 1 in white
+  dot at x0 + 4, y0 + 2 in white
+  filled box at x0, y0 + 3 size 10 by 1 in light green
+  dot at x0, y0 + 4 in light green
+  dot at x0 + 9, y0 + 4 in light green
+  filled box at x0 + 1, y0 + 4 size 8 by 1 in yellow
+  dot at x0 + 7, y0 + 5 in yellow
+  filled box at x0 + 1, y0 + 5 size 6 by 2 in red
+  dot at x0 + 8, y0 + 5 in red
+  dot at x0 + 8, y0 + 6 in red
+  filled box at x0 + 1, y0 + 7 size 8 by 1 in brown
+  filled box at x0 + 2, y0 + 8 size 6 by 1 in brown
 end
 
 to heart x0, y0, c
@@ -215,7 +224,7 @@ end
 to title_screen
   clear screen
   do draw_grid
-  note the snake itself poses above the title, about to eat a flower
+  note the snake itself poses above the title, about to eat a burger
   make list xs with 18, 17, 16, 15, 14, 13, 12, 11
   make list ys with 6, 6, 6, 6, 6, 6, 6, 6
   set dx to 1
@@ -223,7 +232,7 @@ to title_screen
   set tick to 0
   do draw_body
   do draw_head
-  do draw_flower 20 * cell, 6 * cell
+  do draw_burger 20 * cell, 6 * cell
   note bold title: the same text twice, one pixel apart, with a heart each side
   write "JYOTI'S SNAKE" at 108, 100 in magenta
   write "JYOTI'S SNAKE" at 109, 100 in snake_color
