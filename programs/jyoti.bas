@@ -60,11 +60,11 @@ forever
   end
 
   add 1 to tick
-  clear screen
-  do draw_grid
+  do draw_forest
   do draw_burger fx * cell, fy * cell
   do draw_body
   do draw_head
+  do draw_birds
   do draw_score
   wait delay ms
 end
@@ -95,10 +95,17 @@ end
 to place_food
   set fx to random from 0 to cols - 1
   set fy to random from 1 to rows - 1
-  repeat while on_snake(fx, fy)
+  repeat while on_snake(fx, fy) or on_tree(fx, fy)
     set fx to random from 0 to cols - 1
     set fy to random from 1 to rows - 1
   end
+end
+
+to on_tree px, py
+  note the forest is still on screen from the last frame: leaves or trunk mean a tree
+  set c1 to color at px * cell + half, py * cell + half
+  set c2 to color at px * cell + 2, py * cell + 2
+  give back c1 is light green or c1 is brown or c2 is light green or c2 is brown
 end
 
 to on_snake px, py
@@ -116,10 +123,70 @@ to rounded x0, y0, w, c
   filled box at x0, y0 + 1 size w by w - 2 in c
 end
 
-to draw_grid
+to draw_forest
+  note green forest floor with grass tufts and tiny flowers, the same every frame
+  filled box at 0, 0 size 320 by 200 in green
   count gy from 0 to rows - 1
     count gx from 0 to cols - 1
-      dot at gx * cell, gy * cell in dark grey
+      set seed to (gx * 7 + gy * 13) mod 9
+      set gx0 to gx * cell + 3
+      set gy0 to gy * cell + 6
+      if seed is 0 then
+        dot at gx0, gy0 in light green
+        dot at gx0 + 1, gy0 - 1 in light green
+        dot at gx0 + 2, gy0 in light green
+      otherwise if seed is 4 then
+        dot at gx0 + 1, gy0 - 1 in yellow
+      end
+    end
+  end
+  note trees around the edges, so the middle stays open for playing
+  do tree -6, 56
+  do tree 288, 4
+  do tree 300, 92
+  do tree 16, 166
+  do tree 136, 174
+  do tree 252, 168
+end
+
+to tree x0, y0
+  note a round leafy tree with a brown trunk and a few red apples
+  filled box at x0 + 9, y0 + 16 size 6 by 11 in brown
+  line from x0 + 14, y0 + 17 to x0 + 14, y0 + 26 in black
+  filled box at x0 + 6, y0 size 12 by 2 in light green
+  filled box at x0 + 2, y0 + 2 size 20 by 4 in light green
+  filled box at x0, y0 + 6 size 24 by 8 in light green
+  filled box at x0 + 2, y0 + 14 size 20 by 3 in light green
+  filled box at x0 + 6, y0 + 17 size 12 by 2 in light green
+  note darker leaves give the crown some depth
+  dot at x0 + 4, y0 + 8 in green
+  dot at x0 + 9, y0 + 4 in green
+  dot at x0 + 15, y0 + 9 in green
+  dot at x0 + 19, y0 + 6 in green
+  dot at x0 + 11, y0 + 12 in green
+  dot at x0 + 7, y0 + 15 in green
+  dot at x0 + 17, y0 + 14 in green
+  dot at x0 + 21, y0 + 11 in green
+  filled box at x0 + 6, y0 + 9 size 2 by 2 in red
+  filled box at x0 + 16, y0 + 3 size 2 by 2 in red
+  filled box at x0 + 13, y0 + 15 size 2 by 2 in red
+end
+
+to draw_birds
+  note three birds flying across the forest at different heights and speeds, flapping
+  count b from 1 to 3
+    set bx to (tick * (b + 1) + b * 110) mod 360 - 20
+    set bh to b * 45
+    if (tick + b) mod 2 is 0 then
+      line from bx - 5, bh - 3 to bx, bh in black
+      line from bx, bh to bx + 5, bh - 3 in black
+      line from bx - 4, bh - 3 to bx, bh + 1 in black
+      line from bx, bh + 1 to bx + 4, bh - 3 in black
+    otherwise
+      line from bx - 5, bh + 2 to bx, bh in black
+      line from bx, bh to bx + 5, bh + 2 in black
+      line from bx - 4, bh + 3 to bx, bh + 1 in black
+      line from bx, bh + 1 to bx + 4, bh + 3 in black
     end
   end
 end
@@ -222,17 +289,20 @@ to draw_score
 end
 
 to title_screen
-  clear screen
-  do draw_grid
+  set tick to 0
+  do draw_forest
   note the snake itself poses above the title, about to eat a burger
   make list xs with 18, 17, 16, 15, 14, 13, 12, 11
   make list ys with 6, 6, 6, 6, 6, 6, 6, 6
   set dx to 1
   set dy to 0
-  set tick to 0
   do draw_body
   do draw_head
   do draw_burger 20 * cell, 6 * cell
+  do draw_birds
+  note a dark panel behind the words keeps them easy to read on the grass
+  filled box at 74, 92 size 172 by 58 in black
+  box at 74, 92 size 172 by 58 in snake_color
   note bold title: the same text twice, one pixel apart, with a heart each side
   write "JYOTI'S SNAKE" at 108, 100 in magenta
   write "JYOTI'S SNAKE" at 109, 100 in snake_color
