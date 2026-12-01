@@ -41,9 +41,12 @@ const STATE_LABEL: Record<State, string> = {
   error: "Error",
 };
 
-/** The language's error format, "Line 3: message" (line 1 = first editor line). */
+/**
+ * The language's error format, "Line 3: message" (line 1 = first editor line).
+ * Line 0 means the error isn't about any one line, e.g. "There is no program to run yet.".
+ */
 export function formatError(e: CompileError): string {
-  return `Line ${e.line}: ${e.message}`;
+  return e.line >= 1 ? `Line ${e.line}: ${e.message}` : e.message;
 }
 
 function createEngine(): { engine: Engine; real: boolean } {
