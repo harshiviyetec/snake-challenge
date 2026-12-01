@@ -15,7 +15,6 @@ import { DemoEngine } from "./demo-engine";
 import { setupEditor } from "./editor";
 import { programFromHash, shareUrl } from "./share";
 import { formatSeconds, RunStats } from "./stats";
-import { setupThemeToggle } from "./theme";
 
 // v2: the plain-English language. A program saved in the old line-numbered BASIC is not reloaded.
 const STORAGE_KEY = "basic-snake:source:v2";
@@ -72,6 +71,25 @@ function saveSource(source: string): void {
     localStorage.setItem(STORAGE_KEY, source);
   } catch {
     /* private mode or storage blocked: the program just isn't remembered */
+  }
+}
+
+/** Which menu entry the editor's program came from ("program:snake.bas"), or "" for none. */
+const PROGRAM_KEY = "basic-snake:program:v2";
+
+function loadProgramKey(): string {
+  try {
+    return localStorage.getItem(PROGRAM_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function saveProgramKey(key: string): void {
+  try {
+    localStorage.setItem(PROGRAM_KEY, key);
+  } catch {
+    /* not remembered */
   }
 }
 
@@ -257,6 +275,7 @@ export function startApp(): void {
     stop();
     editor.value = source;
     saveSource(source);
+    showProgram("", "shared.bas");
     toast("<b>Shared program loaded.</b> Press Run to start it.");
   }
   window.addEventListener("hashchange", () => void loadSharedProgram());
@@ -285,15 +304,17 @@ export function startApp(): void {
   editor.onChange((source) => {
     clearTimeout(saveTimer);
     saveTimer = window.setTimeout(() => saveSource(source), 300);
+    updateEdited();
   });
 
+  // ---- examples menu and the program's name -------------------------------
   // Menu values are "<group>:<name>" so the two lists can't clash.
-  const menu: Record<string, string> = {};
+  const menu: Record<string, { name: string; source: string }> = {};
   const addGroup = (label: string, prefix: string, programs: Record<string, string>) => {
     const group = document.createElement("optgroup");
     group.label = label;
     for (const name of Object.keys(programs).sort()) {
-      menu[`${prefix}:${name}`] = programs[name];
+      menu[`${prefix}:${name}`] = { name, source: programs[name] };
       group.append(new Option(name, `${prefix}:${name}`));
     }
     examples.append(group);
@@ -301,16 +322,44 @@ export function startApp(): void {
   addGroup("Programs", "program", EXAMPLES);
   addGroup("Page checks", "check", PAGE_CHECKS);
 
-  examples.addEventListener("change", () => {
-    const source = menu[examples.value];
-    if (source !== undefined) {
-      stop();
-      editor.value = source;
-      saveSource(source);
-      editor.focus();
-    }
-    examples.value = "";
+  const fileName = $("#file-name");
+  const fileEdited = $<HTMLButtonElement>("#file-edited");
+  let programKey = "";
+
+  /** Shows which program is in the editor: in the menu and as the editor's title. */
+  function showProgram(key: string, fallbackName = "program.bas"): void {
+    programKey = key in menu ? key : "";
+    examples.value = programKey;
+    fileName.textContent = programKey ? menu[programKey].name : fallbackName;
+    saveProgramKey(programKey);
+    updateEdited();
+  }
+
+  /** "edited" appears once the program differs from the example it was loaded from. */
+  function updateEdited(): void {
+    const edited = programKey !== "" && editor.value !== menu[programKey].source;
+    if (fileEdited.hidden === !edited) return;
+    fileEdited.hidden = !edited;
+  }
+
+  function loadExample(key: string): void {
+    const entry = menu[key];
+    if (!entry) return;
+    stop();
+    editor.value = entry.source;
+    saveSource(entry.source);
+    showProgram(key);
+    editor.focus();
+  }
+
+  examples.addEventListener("change", () => loadExample(examples.value));
+  // Clicking "edited" puts the example back the way it was (handy after a live-edit test).
+  fileEdited.addEventListener("click", () => {
+    loadExample(programKey);
+    toast(`<b>${fileName.textContent}</b> is back to the original.`);
   });
+
+  showProgram(loadProgramKey());
 
   // ---- screen focus and sharp scaling -------------------------------------
   canvas.addEventListener("focus", () => {
@@ -323,9 +372,7 @@ export function startApp(): void {
   });
   canvas.addEventListener("pointerdown", () => canvas.focus());
 
-  // ---- theme and full screen ------------------------------------------------
-  setupThemeToggle($<HTMLButtonElement>("#theme"));
-
+  // ---- full screen (the theme toggle is wired in main.ts, before the app starts) ----
   const fullBtn = $<HTMLButtonElement>("#fullscreen");
 
   /** Shows the screen card full screen; if the browser refuses, it covers the window instead. */

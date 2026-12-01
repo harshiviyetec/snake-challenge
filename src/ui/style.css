@@ -314,6 +314,26 @@ kbd {
   font-weight: 600; font-size: 12.5px; letter-spacing: 0.02em;
 }
 .file-dot { width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
+#file-name { max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* "edited · reset": shows once the program differs from its example; click to put it back. */
+.edited {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font: 600 11px var(--sans);
+  cursor: pointer;
+  animation: swap-in 0.3s var(--ease) both;
+  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+.edited .edited-reset { opacity: 0; max-width: 0; overflow: hidden; transition: opacity 0.2s var(--ease), max-width 0.25s var(--ease); }
+.edited:hover, .edited:focus-visible { border-color: var(--warn); outline: none; }
+.edited:hover .edited-reset, .edited:focus-visible .edited-reset { opacity: 1; max-width: 6em; }
 .meta {
   margin-left: auto;
   color: var(--muted);
