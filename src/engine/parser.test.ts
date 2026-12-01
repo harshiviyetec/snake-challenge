@@ -24,6 +24,13 @@ describe("parser", () => {
     expect(program.main[1]).toMatchObject({ cond: { op: ">=" } });
   });
 
+  it("knows pink as light magenta (13)", () => {
+    const { program, errors } = parse(lex("dot at 1, 1 in pink\nset c to pink").tokens);
+    expect(errors).toEqual([]);
+    expect(program.main[0]).toMatchObject({ color: { kind: "lit", value: 13 } });
+    expect(program.main[1]).toMatchObject({ value: { kind: "lit", value: 13 } });
+  });
+
   it("reports every bad line, once each", () => {
     expect(errorsOf("set x 5\nsya 1\nsay 1")).toEqual([
       { line: 1, message: '"set" needs "to", like: set x to 5' },

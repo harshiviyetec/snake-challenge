@@ -20,7 +20,7 @@ export const STATEMENT_WORDS = [
 /** Colour names → palette number (CONTRACT §2). Two-word names are "light x" / "dark x". */
 export const COLORS: Record<string, number> = {
   black: 0, blue: 1, green: 2, cyan: 3, red: 4, magenta: 5, brown: 6, grey: 7, gray: 7,
-  yellow: 14, white: 15,
+  pink: 13, yellow: 14, white: 15, // pink = light magenta, #FF55FF
 };
 const LIGHT: Record<string, number> = { grey: 7, gray: 7, blue: 9, green: 10, cyan: 11, red: 12, magenta: 13 };
 const DARK: Record<string, number> = { grey: 8, gray: 8 };
