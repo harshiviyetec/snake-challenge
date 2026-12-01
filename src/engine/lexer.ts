@@ -18,9 +18,17 @@ export interface Lexed {
 }
 
 // One alternative per token type, tried left to right: number, text, word, symbol, anything else.
-const PATTERN = /(\d*\.\d+|\d+)|"([^"]*)("?)|([a-z]\w*)|(<>|<=|>=|[-+*/^(),=<>:#])|(\S)/gi;
+// Text accepts curly quotes “ ” too, as pasted from documents and chat.
+const PATTERN = /(\d*\.\d+|\d+)|["“”]([^"“”]*)(["“”]?)|([a-z]\w*)|(<>|<=|>=|[-+*/^(),=<>:#])|(\S)/gi;
 
 const token = (type: TokenType, value: string, line: number): Token => ({ type, value, line });
+
+/** A plain message for a character the language does not use, with hints for common slips. */
+const badChar = (c: string): string =>
+  c === "!" ? `Use "is not" (or <>) instead of !=.`
+  : c === "_" ? "Names must start with a letter."
+  : /\p{L}/u.test(c) ? `Names can only use the letters a to z ("${c}" is not one).`
+  : `I don't understand the character "${c}".`;
 
 export function lex(source: string): Lexed {
   const lines = source.split(/\r?\n/);
@@ -32,17 +40,18 @@ export function lex(source: string): Lexed {
 
 function lexLine(text: string, line: number, { tokens, errors }: Lexed): void {
   const start = tokens.length;
+  const fail = (message: string) => errors.at(-1)?.line !== line && errors.push({ line, message }); // one per line
   for (const [, num, str, closed, word, sym, bad] of text.matchAll(PATTERN)) {
     if (num) tokens.push(token("num", num, line));
     else if (str !== undefined) {
       if (closed) tokens.push(token("text", str, line));
-      else errors.push({ line, message: `This text has no closing quote (").` });
+      else fail(`This text has no closing quote (").`);
     } else if (word) {
       const w = word.toLowerCase();
       if (w === "note") break;
       tokens.push(token("word", w, line));
     } else if (sym) tokens.push(token("sym", sym, line));
-    else errors.push({ line, message: `I don't understand the character "${bad}".` });
+    else fail(badChar(bad));
   }
   if (tokens.length > start) tokens.push(token("nl", "", line));
 }

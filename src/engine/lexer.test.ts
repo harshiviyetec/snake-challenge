@@ -46,6 +46,29 @@ describe("lexer", () => {
     ]);
   });
 
+  it("accepts curly quotes pasted from documents", () => {
+    expect(show("say “hi” + \"there”")).toEqual(["word:say@1", "text:hi@1", "sym:+@1", "text:there@1", "nl:@1", "eof:@1"]);
+  });
+
+  it("gives friendly hints for common slips, one error per line", () => {
+    const messages = lex("if a != b then stop\nset _x to 1\nset æøble to 1").errors;
+    expect(messages).toEqual([
+      { line: 1, message: 'Use "is not" (or <>) instead of !=.' },
+      { line: 2, message: "Names must start with a letter." },
+      { line: 3, message: 'Names can only use the letters a to z ("æ" is not one).' },
+    ]);
+  });
+
+  it("ignores tabs and mixed indentation", () => {
+    expect(show("\tif x then\n \t  stop")).toEqual([
+      "word:if@1", "word:x@1", "word:then@1", "nl:@1", "word:stop@2", "nl:@2", "eof:@2",
+    ]);
+  });
+
+  it("puts eof on the line after a trailing newline", () => {
+    expect(show("stop\n")).toEqual(["word:stop@1", "nl:@1", "eof:@2"]);
+  });
+
   it("lexes the contract's sum test without errors", () => {
     const src = 'set s to 0\ncount i from 1 to 10\n  add i * i to s\nend\ndo show\nstop\n\nto show\n  say "SUM=" + s\nend\n';
     const { tokens, errors } = lex(src);
