@@ -5,6 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark light" />
     <title>BASIC Snake</title>
+    <script>
+      // Set the theme before the first paint (same rule as src/ui/theme.ts).
+      (function () {
+        var saved = null;
+        try { saved = localStorage.getItem("basic-snake:theme"); } catch (e) {}
+        var light = saved ? saved === "light" : matchMedia("(prefers-color-scheme: light)").matches;
+        document.documentElement.dataset.theme = light ? "light" : "dark";
+      })();
+    </script>
   </head>
   <body>
     <div class="app">
@@ -28,6 +37,11 @@
             </select>
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
           </label>
+
+          <button id="theme" class="btn btn-icon btn-theme" type="button" aria-label="Switch theme">
+            <svg class="icon-sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" /><path d="M8 1.5v1.3M8 13.2v1.3M1.5 8h1.3M13.2 8h1.3M3.4 3.4l.9.9M11.7 11.7l.9.9M3.4 12.6l.9-.9M11.7 4.3l.9-.9" /></svg>
+            <svg class="icon-moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8z" /></svg>
+          </button>
 
           <button id="share" class="btn btn-share" type="button" title="Copy a link that opens this program">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.6 9.4a2.6 2.6 0 0 0 3.7 0l2.2-2.2a2.6 2.6 0 0 0-3.7-3.7l-.8.8M9.4 6.6a2.6 2.6 0 0 0-3.7 0L3.5 8.8a2.6 2.6 0 0 0 3.7 3.7l.8-.8" /></svg>
@@ -83,6 +97,10 @@
                 <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4" width="13" height="8" rx="1.5" /><path d="M4 7h1M7 7h2M11 7h1M5 9.5h6" /></svg>
                 <span id="focus-text">Click the screen to use the keyboard</span>
               </span>
+              <button id="fullscreen" class="btn btn-ghost btn-sm btn-icon" type="button" aria-label="Full screen" title="Full screen">
+                <svg class="icon-expand" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" /></svg>
+                <svg class="icon-shrink" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5" /></svg>
+              </button>
             </header>
             <div id="screen-frame" class="screen-frame">
               <canvas

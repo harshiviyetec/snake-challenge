@@ -34,11 +34,16 @@
   --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
   --editor-line: 22px;
+  --stage: radial-gradient(ellipse at center, #11141c 0%, #07080c 80%);
+  --stage-dot: rgba(255, 255, 255, 0.07);
   color-scheme: dark;
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
+/* Light theme. The page picks the theme (theme.ts) and sets data-theme on <html>: the viewer's
+   own choice if they made one, otherwise their system setting. */
+:root[data-theme="light"] {
+    --stage: radial-gradient(ellipse at center, #f7f8fb 0%, #e6e9f0 85%);
+    --stage-dot: rgba(20, 24, 33, 0.09);
     --bg: #f3f4f7;
     --bg-glow: rgba(34, 197, 94, 0.08);
     --surface: #ffffff;
@@ -66,7 +71,13 @@
     --syn-name: #0f766e;
     --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 10px 28px -14px rgba(16, 24, 40, 0.18);
     color-scheme: light;
-  }
+}
+
+/* Switching theme: the new theme grows out of the toggle button as a circle (theme.ts drives it). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 * { box-sizing: border-box; }
@@ -403,6 +414,9 @@ kbd {
 .t-color.c13 { text-decoration-color: #ff55ff; }
 .t-color.c14 { text-decoration-color: #ffff55; }
 .t-color.c15 { text-decoration-color: #ffffff; }
+/* Keep black and white underlines visible against the page they sit on. */
+:root:not([data-theme="light"]) .t-color.c0 { text-decoration-color: #3b4252; }
+:root[data-theme="light"] .t-color.c15 { text-decoration-color: #cfd4de; }
 
 .error-mark {
   position: absolute;
@@ -467,8 +481,8 @@ kbd {
   min-height: 200px;
   /* A faint dot grid behind the screen, like a design canvas. */
   background:
-    radial-gradient(circle, rgba(255, 255, 255, 0.07) 1px, transparent 1.2px) 0 0 / 18px 18px,
-    radial-gradient(ellipse at center, #11141c 0%, #07080c 80%);
+    radial-gradient(circle, var(--stage-dot) 1px, transparent 1.2px) 0 0 / 18px 18px,
+    var(--stage);
   overflow: hidden;
 }
 
@@ -533,6 +547,52 @@ kbd {
 .stats.done { opacity: 0.55; transform: translate(-50%, 0); }
 .stats b { color: #e7e9ef; font-weight: 600; font-variant-numeric: tabular-nums; }
 .stat-sep { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.6; }
+
+/* ---- icon buttons: theme toggle and full screen ----------------------------- */
+
+.btn-icon { width: 36px; padding: 0; justify-content: center; position: relative; overflow: hidden; }
+.btn-icon.btn-sm { width: 28px; }
+.btn-icon svg {
+  width: 16px; height: 16px;
+  fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+}
+/* Sun and moon swap with a turn: the sun shows in the dark theme (click for light), the moon in light. */
+.btn-theme svg {
+  position: absolute;
+  transition: transform 0.45s var(--ease-spring), opacity 0.3s var(--ease);
+}
+.btn-theme .icon-moon { fill: currentColor; stroke: none; }
+.btn-theme[data-theme="dark"] .icon-moon,
+.btn-theme[data-theme="light"] .icon-sun { opacity: 0; transform: rotate(-90deg) scale(0.4); }
+.btn-theme:hover:not(:disabled) svg { transform: rotate(20deg) scale(1.1); }
+.btn-theme[data-theme="dark"]:hover .icon-moon,
+.btn-theme[data-theme="light"]:hover .icon-sun { transform: rotate(-90deg) scale(0.4); }
+
+#fullscreen { margin-left: 2px; }
+#fullscreen .icon-shrink,
+.card-screen.is-full #fullscreen .icon-expand { display: none; }
+.card-screen.is-full #fullscreen .icon-shrink { display: block; }
+
+/* ---- full screen ------------------------------------------------------------ */
+
+.card-screen:fullscreen,
+.card-screen.maximized {
+  width: 100vw;
+  height: 100vh;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+/* Fallback when the browser refuses real full screen: cover the window instead. */
+.card-screen.maximized {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  animation: grow-in 0.35s var(--ease) both;
+}
+.card-screen:fullscreen { animation: grow-in 0.35s var(--ease) both; }
+.card-screen:fullscreen .screen-frame,
+.card-screen.maximized .screen-frame { min-height: 0; }
 
 /* ---- share button and toast ------------------------------------------------ */
 
@@ -655,6 +715,10 @@ kbd {
 }
 @keyframes slide-up {
   from { opacity: 0; transform: translateY(100%); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes grow-in {
+  from { opacity: 0.4; transform: scale(0.97); }
   to { opacity: 1; transform: none; }
 }
 @keyframes toast-in {

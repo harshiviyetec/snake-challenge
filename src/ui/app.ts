@@ -15,6 +15,7 @@ import { DemoEngine } from "./demo-engine";
 import { setupEditor } from "./editor";
 import { programFromHash, shareUrl } from "./share";
 import { formatSeconds, RunStats } from "./stats";
+import { setupThemeToggle } from "./theme";
 
 // v2: the plain-English language. A program saved in the old line-numbered BASIC is not reloaded.
 const STORAGE_KEY = "basic-snake:source:v2";
@@ -321,6 +322,47 @@ export function startApp(): void {
     focusText.textContent = "Click the screen to use the keyboard";
   });
   canvas.addEventListener("pointerdown", () => canvas.focus());
+
+  // ---- theme and full screen ------------------------------------------------
+  setupThemeToggle($<HTMLButtonElement>("#theme"));
+
+  const fullBtn = $<HTMLButtonElement>("#fullscreen");
+
+  /** Shows the screen card full screen; if the browser refuses, it covers the window instead. */
+  async function toggleFullscreen(): Promise<void> {
+    // Keys go to the program straight away, so Space or arrows never press this button again.
+    canvas.focus();
+    const isFull = document.fullscreenElement === screenCard || screenCard.classList.contains("maximized");
+    if (isFull) {
+      screenCard.classList.remove("maximized");
+      if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+    } else {
+      // Real full screen if the browser allows it; otherwise (refused, or no answer within
+      // half a second) cover the window instead.
+      const answer = screenCard.requestFullscreen?.().then(() => true, () => false) ?? Promise.resolve(false);
+      const ok = await Promise.race([answer, new Promise<boolean>((r) => setTimeout(() => r(false), 500))]);
+      if (!ok || document.fullscreenElement !== screenCard) screenCard.classList.add("maximized");
+    }
+    updateFullscreen();
+  }
+
+  function updateFullscreen(): void {
+    const isFull = document.fullscreenElement === screenCard || screenCard.classList.contains("maximized");
+    screenCard.classList.toggle("is-full", isFull);
+    const label = isFull ? "Leave full screen" : "Full screen";
+    fullBtn.setAttribute("aria-label", label);
+    fullBtn.title = label + (isFull ? " (Esc)" : "");
+  }
+
+  fullBtn.addEventListener("click", () => void toggleFullscreen());
+  document.addEventListener("fullscreenchange", updateFullscreen);
+  // Esc leaves the window-covering fallback (real full screen handles Esc itself).
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && screenCard.classList.contains("maximized")) {
+      screenCard.classList.remove("maximized");
+      updateFullscreen();
+    }
+  });
 
   /** Biggest whole-number zoom that fits, so every BASIC pixel is the same size. */
   function fitScreen(): void {
