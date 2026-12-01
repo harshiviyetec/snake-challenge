@@ -20,6 +20,12 @@
   --warn: #fbbf24;
   --warn-soft: rgba(251, 191, 36, 0.14);
   --info: #60a5fa;
+  --syn-control: #c4a7ff;
+  --syn-command: #7cb8ff;
+  --syn-operator: #f59ac8;
+  --syn-string: #f6c97a;
+  --syn-number: #fda47a;
+  --syn-name: #7ee0d0;
   --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 32px -12px rgba(0, 0, 0, 0.6);
   --radius: 14px;
   --radius-sm: 9px;
@@ -52,6 +58,12 @@
     --warn: #b45309;
     --warn-soft: rgba(217, 119, 6, 0.12);
     --info: #2563eb;
+    --syn-control: #7c3aed;
+    --syn-command: #1d4ed8;
+    --syn-operator: #be185d;
+    --syn-string: #a16207;
+    --syn-number: #c2410c;
+    --syn-name: #0f766e;
     --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 10px 28px -14px rgba(16, 24, 40, 0.18);
     color-scheme: light;
   }
@@ -315,25 +327,82 @@ kbd {
 
 .card-editor { min-height: 380px; }
 
-.editor-wrap { position: relative; flex: 1; min-height: 0; display: flex; }
+.editor-wrap { position: relative; flex: 1; min-height: 0; display: flex; overflow: hidden; }
 
-#editor {
-  flex: 1;
-  width: 100%;
+/* The textarea and the coloured copy under it must lay text out identically. */
+#editor,
+.editor-colors {
   margin: 0;
   padding: 14px 18px;
   border: 0;
+  font: 14px/var(--editor-line) var(--mono);
+  font-variant-ligatures: none;
+  letter-spacing: 0;
+  tab-size: 2;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+.editor-colors {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  /* Room for the textarea's scrollbars, so both can scroll just as far. */
+  padding-right: 40px;
+  padding-bottom: 40px;
+  color: var(--text);
+  pointer-events: none;
+}
+
+#editor {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  width: 100%;
   resize: none;
   outline: none;
   background: transparent;
-  color: var(--text);
+  color: transparent;
+  -webkit-text-fill-color: transparent;
   caret-color: var(--accent);
-  font: 14px/var(--editor-line) var(--mono);
-  tab-size: 2;
-  white-space: pre;
   overflow: auto;
 }
-#editor::selection { background: var(--accent-soft); }
+#editor::selection { background: var(--accent-soft); color: transparent; }
+
+.error-mark { z-index: 2; }
+
+/* Colours for the language (syntax.ts). */
+.t-control { color: var(--syn-control); font-weight: 600; }
+.t-command { color: var(--syn-command); }
+.t-operator { color: var(--syn-operator); }
+.t-string { color: var(--syn-string); }
+.t-number { color: var(--syn-number); }
+.t-comment { color: var(--faint); font-style: italic; }
+.t-label { color: var(--accent); font-weight: 600; }
+.t-name { color: var(--syn-name); }
+.t-symbol { color: var(--muted); }
+.t-color {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.t-color.c0 { text-decoration-color: #000000; }
+.t-color.c1 { text-decoration-color: #0000aa; }
+.t-color.c2 { text-decoration-color: #00aa00; }
+.t-color.c3 { text-decoration-color: #00aaaa; }
+.t-color.c4 { text-decoration-color: #aa0000; }
+.t-color.c5 { text-decoration-color: #aa00aa; }
+.t-color.c6 { text-decoration-color: #aa5500; }
+.t-color.c7 { text-decoration-color: #aaaaaa; }
+.t-color.c8 { text-decoration-color: #555555; }
+.t-color.c9 { text-decoration-color: #5555ff; }
+.t-color.c10 { text-decoration-color: #55ff55; }
+.t-color.c11 { text-decoration-color: #55ffff; }
+.t-color.c12 { text-decoration-color: #ff5555; }
+.t-color.c13 { text-decoration-color: #ff55ff; }
+.t-color.c14 { text-decoration-color: #ffff55; }
+.t-color.c15 { text-decoration-color: #ffffff; }
 
 .error-mark {
   position: absolute;

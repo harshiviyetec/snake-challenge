@@ -91,7 +91,13 @@ export function startApp(): void {
 
   // ---- parts -------------------------------------------------------------
   const editor = setupEditor(
-    { textarea: $("#editor"), mark: $("#error-mark"), markText: $("#error-text"), caret: $("#caret") },
+    {
+      textarea: $("#editor"),
+      colors: $("#editor-colors"),
+      mark: $("#error-mark"),
+      markText: $("#error-text"),
+      caret: $("#caret"),
+    },
     loadSource(),
   );
   const screen = new Screen(canvas);
