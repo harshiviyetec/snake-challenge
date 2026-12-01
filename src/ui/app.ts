@@ -9,6 +9,7 @@ import { Keyboard } from "../host/keyboard";
 import { Screen } from "../host/screen";
 import { Sound } from "../host/sound";
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from "../host/types";
+import { PAGE_CHECKS } from "./checks";
 import { ConsoleView } from "./console";
 import { DemoEngine } from "./demo-engine";
 import { setupEditor } from "./editor";
@@ -204,11 +205,22 @@ export function startApp(): void {
     saveTimer = window.setTimeout(() => saveSource(source), 300);
   });
 
-  for (const name of Object.keys(EXAMPLES).sort()) {
-    examples.add(new Option(name, name));
-  }
+  // Menu values are "<group>:<name>" so the two lists can't clash.
+  const menu: Record<string, string> = {};
+  const addGroup = (label: string, prefix: string, programs: Record<string, string>) => {
+    const group = document.createElement("optgroup");
+    group.label = label;
+    for (const name of Object.keys(programs).sort()) {
+      menu[`${prefix}:${name}`] = programs[name];
+      group.append(new Option(name, `${prefix}:${name}`));
+    }
+    examples.append(group);
+  };
+  addGroup("Programs", "program", EXAMPLES);
+  addGroup("Page checks", "check", PAGE_CHECKS);
+
   examples.addEventListener("change", () => {
-    const source = EXAMPLES[examples.value];
+    const source = menu[examples.value];
     if (source !== undefined) {
       stop();
       editor.value = source;
