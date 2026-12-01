@@ -1,0 +1,81 @@
+/* Owner: Person B. Retro look comes later (Step 6). */
+:root {
+  --bg: #0b0b14;
+  --panel: #14142a;
+  --text: #d8d8f0;
+  --accent: #55ff55;
+  --muted: #8888aa;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Courier New", monospace;
+}
+
+#app {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.4fr);
+  gap: 16px;
+  height: 100%;
+  padding: 16px;
+}
+
+@media (max-width: 760px) {
+  #app { grid-template-columns: 1fr; height: auto; }
+}
+
+.pane { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+
+.toolbar { display: flex; gap: 8px; align-items: center; }
+
+button {
+  font: inherit;
+  font-weight: bold;
+  padding: 6px 14px;
+  background: var(--panel);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  cursor: pointer;
+}
+button:hover { background: var(--accent); color: var(--bg); }
+
+.status { color: var(--muted); }
+
+#editor {
+  flex: 1;
+  min-height: 300px;
+  resize: none;
+  padding: 12px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid #2a2a4a;
+  font: 15px/1.4 "Courier New", monospace;
+  tab-size: 2;
+}
+
+#screen {
+  width: 100%;
+  aspect-ratio: 320 / 200;
+  background: #000;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  outline: none;
+}
+#screen:focus { box-shadow: 0 0 0 2px var(--accent); }
+
+.console {
+  margin: 0;
+  min-height: 100px;
+  max-height: 30vh;
+  overflow: auto;
+  padding: 8px 12px;
+  background: var(--panel);
+  color: var(--accent);
+  white-space: pre-wrap;
+}

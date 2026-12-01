@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BASIC Snake</title>
+  </head>
+  <body>
+    <div id="app">
+      <section class="pane pane-code">
+        <div class="toolbar">
+          <button id="run" type="button">RUN</button>
+          <button id="stop" type="button">STOP</button>
+          <span id="status" class="status">READY.</span>
+        </div>
+        <textarea id="editor" spellcheck="false" aria-label="BASIC source"></textarea>
+      </section>
+      <section class="pane pane-screen">
+        <canvas id="screen" width="320" height="200" tabindex="0" aria-label="Screen"></canvas>
+        <pre id="console" class="console" aria-live="polite"></pre>
+      </section>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
