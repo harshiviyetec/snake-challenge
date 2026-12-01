@@ -33,9 +33,13 @@ interface Loaded {
 
 const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
-/** Numbers print without float noise: 0.1 + 0.2 → 0.3. */
+/** Numbers print without float noise: 0.1 + 0.2 → 0.3, 0.0651000000089 → 0.0651. */
 export function fmt(v: unknown): string {
-  if (typeof v === "number") return Number.isInteger(v) ? String(v) : String(parseFloat(v.toPrecision(12)));
+  if (typeof v === "number") {
+    if (Number.isInteger(v)) return String(v);
+    const r = Math.abs(v) >= 1e-3 ? parseFloat(v.toFixed(9)) : v; // at most 9 decimals
+    return String(parseFloat(r.toPrecision(10))); // at most 10 significant digits
+  }
   if (typeof v === "boolean") return v ? "yes" : "no";
   if (Array.isArray(v)) return v.map(fmt).join(", ");
   return String(v);

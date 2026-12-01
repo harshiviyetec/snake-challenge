@@ -22,6 +22,11 @@ describe("codegen and runtime", () => {
     expect(errors).toEqual([]);
   });
 
+  it("prints decimals without float noise", async () => {
+    const { host } = await run("say 0.1 + 0.2\nsay 0.0651000000089\nsay 1 / 3\nsay 13305613.3031");
+    expect(host.output).toBe("0.3\n0.0651\n0.333333333\n13305613.3\n");
+  });
+
   it("gives the line of a running error", async () => {
     const { errors } = await run("say 1\nsay 1 / 0");
     expect(errors).toEqual([{ line: 2, message: "Can't divide by zero." }]);
