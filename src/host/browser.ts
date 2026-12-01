@@ -49,7 +49,13 @@ export class BrowserHost implements Host {
   box(x: number, y: number, w: number, h: number, c: number): void { this.screen.raster.box(x, y, w, h, c); }
   text(x: number, y: number, s: string, c: number): void { this.screen.raster.text(x, y, s, c); }
 
-  present(): void { this.screen.present(); }
+  /** Pictures shown so far (one per present()), for the page's frames-per-second display. */
+  frames = 0;
+
+  present(): void {
+    this.screen.present();
+    this.frames++;
+  }
 
   // ---- input / output -------------------------------------------------------
   inkey(): string { return this.keyboard.inkey(); }

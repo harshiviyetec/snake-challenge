@@ -465,8 +465,10 @@ kbd {
   position: relative;
   flex: 1;
   min-height: 200px;
+  /* A faint dot grid behind the screen, like a design canvas. */
   background:
-    radial-gradient(ellipse at center, #10131a 0%, #05060a 75%);
+    radial-gradient(circle, rgba(255, 255, 255, 0.07) 1px, transparent 1.2px) 0 0 / 18px 18px,
+    radial-gradient(ellipse at center, #11141c 0%, #07080c 80%);
   overflow: hidden;
 }
 
@@ -480,9 +482,9 @@ kbd {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   outline: none;
-  border-radius: 4px;
+  border-radius: 10px;
   cursor: pointer;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 20px 60px -20px rgba(0, 0, 0, 0.9);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 24px 70px -24px rgba(0, 0, 0, 0.95);
   transition: box-shadow 0.35s var(--ease), filter 0.35s var(--ease);
 }
 .card-screen.focused #screen {
@@ -490,20 +492,70 @@ kbd {
   box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.35), 0 0 48px -8px rgba(74, 222, 128, 0.35), 0 20px 60px -20px rgba(0, 0, 0, 0.9);
 }
 
-/* Soft scanlines and vignette over the picture, purely decorative. */
-.screen-frame::after {
+/* When Run starts: the screen eases into place and a soft green ring spreads out from it. */
+.screen-frame.starting #screen { animation: start-up 0.5s var(--ease); }
+.screen-frame.starting::after {
   content: "";
   position: absolute;
   inset: 0;
+  margin: auto;
+  width: var(--screen-w, 320px);
+  height: var(--screen-h, 200px);
+  border-radius: 10px;
   pointer-events: none;
-  background:
-    repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.12) 0 1px, transparent 1px 3px),
-    radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.45) 100%);
-  opacity: 0.55;
+  animation: ring-out 0.7s var(--ease) both;
 }
 
-/* A quick "power on" flash when RUN starts. */
-.screen-frame.boot #screen { animation: power-on 0.55s var(--ease); }
+/* ---- live stats pill (under the screen) ------------------------------------ */
+
+.stats {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(17, 20, 27, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #8a92a6;
+  font: 500 11.5px var(--mono);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  transition: opacity 0.35s var(--ease), transform 0.35s var(--ease);
+}
+.stats.live { opacity: 1; transform: translate(-50%, 0); }
+.stats.done { opacity: 0.55; transform: translate(-50%, 0); }
+.stats b { color: #e7e9ef; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stat-sep { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.6; }
+
+/* ---- share button and toast ------------------------------------------------ */
+
+.btn-share svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 50;
+  max-width: min(92vw, 460px);
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.6);
+  color: var(--text);
+  font: 500 13px var(--sans);
+  transform: translateX(-50%);
+  animation: toast-in 0.35s var(--ease-spring) both;
+}
+.toast.leaving { animation: toast-out 0.25s var(--ease) both; }
+.toast b { color: var(--accent); }
 
 /* ---- console ------------------------------------------------------------ */
 
@@ -605,10 +657,21 @@ kbd {
   from { opacity: 0; transform: translateY(100%); }
   to { opacity: 1; transform: none; }
 }
-@keyframes power-on {
-  0% { filter: brightness(2.2) saturate(0); transform: scaleY(0.02); }
-  45% { filter: brightness(1.6) saturate(0.4); transform: scaleY(1.02); }
-  100% { filter: none; transform: none; }
+@keyframes toast-in {
+  from { opacity: 0; transform: translate(-50%, 16px) scale(0.96); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@keyframes toast-out {
+  from { opacity: 1; transform: translate(-50%, 0); }
+  to { opacity: 0; transform: translate(-50%, 10px); }
+}
+@keyframes start-up {
+  from { opacity: 0.5; transform: scale(0.965); filter: blur(3px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes ring-out {
+  from { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.55); opacity: 1; }
+  to { box-shadow: 0 0 0 28px rgba(74, 222, 128, 0); opacity: 0; }
 }
 @keyframes tap {
   0% { transform: scale(1); }

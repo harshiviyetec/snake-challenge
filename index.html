@@ -29,6 +29,11 @@
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
           </label>
 
+          <button id="share" class="btn btn-share" type="button" title="Copy a link that opens this program">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.6 9.4a2.6 2.6 0 0 0 3.7 0l2.2-2.2a2.6 2.6 0 0 0-3.7-3.7l-.8.8M9.4 6.6a2.6 2.6 0 0 0-3.7 0L3.5 8.8a2.6 2.6 0 0 0 3.7 3.7l.8-.8" /></svg>
+            Share
+          </button>
+
           <span id="status" class="status" data-state="ready" role="status">
             <span class="status-dot"></span>
             <span id="status-text">Ready</span>
@@ -87,6 +92,13 @@
                 tabindex="0"
                 aria-label="Program screen. Click it to send key presses to the program."
               ></canvas>
+              <div id="stats" class="stats" aria-live="off">
+                <span class="stat"><b id="stat-fps">0</b> fps</span>
+                <span class="stat-sep"></span>
+                <span class="stat"><b id="stat-time">0.0 s</b></span>
+                <span class="stat-sep"></span>
+                <span class="stat"><b id="stat-frames">0</b> frames</span>
+              </div>
             </div>
           </section>
 
@@ -105,6 +117,7 @@
         </div>
       </main>
     </div>
+    <div id="toast" class="toast" role="status" hidden></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

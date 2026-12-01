@@ -1,6 +1,6 @@
-// Owner: Person B. Wires editor, screen, console, keyboard, sound and RUN/STOP together.
-// Uses the real engine as soon as src/engine exports createEngine(); until then a screen
-// self-test (demo-engine.ts) runs instead, so the page can be tried on its own.
+// Owner: Person B. Wires editor, screen, console, keyboard, sound, RUN/STOP, the live stats pill
+// and share links together. Uses the engine's createEngine(); if it's ever missing, a screen
+// self-test (demo-engine.ts) runs instead, so the page still works on its own.
 
 import type { CompileError, Engine } from "../engine";
 import * as engineModule from "../engine";
@@ -13,6 +13,8 @@ import { PAGE_CHECKS } from "./checks";
 import { ConsoleView } from "./console";
 import { DemoEngine } from "./demo-engine";
 import { setupEditor } from "./editor";
+import { programFromHash, shareUrl } from "./share";
+import { formatSeconds, RunStats } from "./stats";
 
 // v2: the plain-English language. A program saved in the old line-numbered BASIC is not reloaded.
 const STORAGE_KEY = "basic-snake:source:v2";
@@ -155,10 +157,11 @@ export function startApp(): void {
     term.clear();
     editor.markError(null);
     host.reset();
-    replay(frame, "boot");
+    replay(frame, "starting");
     setState("running");
     runBtn.disabled = true;
     stopBtn.disabled = false;
+    startStats();
 
     const errors = engine.load(editor.value);
     if (errors.length > 0) {
@@ -173,7 +176,7 @@ export function startApp(): void {
       await engine.run(host);
     } catch (err) {
       failed = true;
-      term.printStyled(`?INTERNAL ERROR: ${err instanceof Error ? err.message : String(err)}\n`, "err");
+      term.printStyled(`Something went wrong inside the page: ${err instanceof Error ? err.message : String(err)}\n`, "err");
       console.error(err);
     }
     finish();
@@ -184,10 +187,79 @@ export function startApp(): void {
     term.cancelInput();
     host.present();
     term.flush();
+    stopStats();
     setState(failed ? "error" : "ready");
     runBtn.disabled = false;
     stopBtn.disabled = true;
   }
+
+  // ---- live stats pill ----------------------------------------------------
+  const statsPill = $("#stats");
+  const statFps = $("#stat-fps"), statTime = $("#stat-time"), statFrames = $("#stat-frames");
+  const stats = new RunStats();
+  let statsTimer = 0;
+
+  function showStats(): void {
+    const s = stats.sample(performance.now(), host.frames);
+    statFps.textContent = s.fps === null ? "–" : String(s.fps);
+    statTime.textContent = formatSeconds(s.seconds);
+    statFrames.textContent = s.frames.toLocaleString("en");
+  }
+
+  function startStats(): void {
+    stats.start(performance.now(), host.frames);
+    statsPill.classList.remove("done");
+    statsPill.classList.add("live");
+    showStats();
+    clearInterval(statsTimer);
+    statsTimer = window.setInterval(showStats, 250);
+  }
+
+  function stopStats(): void {
+    clearInterval(statsTimer);
+    showStats();
+    statsPill.classList.replace("live", "done");
+  }
+
+  // ---- toast messages -----------------------------------------------------
+  const toastEl = $("#toast");
+  let toastTimer = 0;
+
+  function toast(html: string): void {
+    clearTimeout(toastTimer);
+    toastEl.innerHTML = html;
+    toastEl.classList.remove("leaving");
+    toastEl.hidden = true;
+    void toastEl.offsetWidth; // restart the slide-in
+    toastEl.hidden = false;
+    toastTimer = window.setTimeout(() => {
+      toastEl.classList.add("leaving");
+      toastTimer = window.setTimeout(() => (toastEl.hidden = true), 250);
+    }, 2800);
+  }
+
+  // ---- share links --------------------------------------------------------
+  $("#share").addEventListener("click", async () => {
+    const url = await shareUrl(location.href, editor.value);
+    history.replaceState(null, "", url); // the link is also in the address bar
+    try {
+      await navigator.clipboard.writeText(url);
+      toast("<b>Link copied.</b> Anyone who opens it gets this program.");
+    } catch {
+      toast("<b>Share link ready</b> in the address bar. Copy it from there.");
+    }
+  });
+
+  async function loadSharedProgram(): Promise<void> {
+    const source = await programFromHash(location.hash);
+    if (source === null) return;
+    stop();
+    editor.value = source;
+    saveSource(source);
+    toast("<b>Shared program loaded.</b> Press Run to start it.");
+  }
+  window.addEventListener("hashchange", () => void loadSharedProgram());
+  void loadSharedProgram();
 
   function stop(): void {
     if (!running) return;
@@ -252,13 +324,16 @@ export function startApp(): void {
 
   /** Biggest whole-number zoom that fits, so every BASIC pixel is the same size. */
   function fitScreen(): void {
-    const pad = 24;
-    const w = frame.clientWidth - pad, h = frame.clientHeight - pad;
+    // Room around the screen, plus space at the bottom for the stats pill.
+    const w = frame.clientWidth - 24, h = frame.clientHeight - 72;
     let scale = Math.min(w / SCREEN_WIDTH, h / SCREEN_HEIGHT);
     if (scale >= 1) scale = Math.floor(scale);
     scale = Math.max(scale, 0.25);
     canvas.style.width = `${SCREEN_WIDTH * scale}px`;
     canvas.style.height = `${SCREEN_HEIGHT * scale}px`;
+    // The start-up ring (CSS) is drawn the same size as the screen.
+    frame.style.setProperty("--screen-w", canvas.style.width);
+    frame.style.setProperty("--screen-h", canvas.style.height);
   }
   new ResizeObserver(fitScreen).observe(frame);
   fitScreen();
