@@ -3,22 +3,106 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
     <title>BASIC Snake</title>
   </head>
   <body>
-    <div id="app">
-      <section class="pane pane-code">
-        <div class="toolbar">
-          <button id="run" type="button">RUN</button>
-          <button id="stop" type="button">STOP</button>
-          <span id="status" class="status">READY.</span>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <svg class="logo" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+            <path class="logo-body" d="M1 1h4v1h1v2H5V2H2v1h3v1h1v3H1V6h4V5H2V4H1z" />
+            <rect class="logo-apple" x="6" y="1" width="1" height="1" />
+          </svg>
+          <div class="brand-text">
+            <span class="brand-name">BASIC Snake</span>
+            <span class="brand-sub">320 × 200 · 16 colours</span>
+          </div>
         </div>
-        <textarea id="editor" spellcheck="false" aria-label="BASIC source"></textarea>
-      </section>
-      <section class="pane pane-screen">
-        <canvas id="screen" width="320" height="200" tabindex="0" aria-label="Screen"></canvas>
-        <pre id="console" class="console" aria-live="polite"></pre>
-      </section>
+
+        <div class="toolbar">
+          <label class="select">
+            <span class="sr-only">Load an example program</span>
+            <select id="examples">
+              <option value="">Examples…</option>
+            </select>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
+          </label>
+
+          <span id="status" class="status" data-state="ready" role="status">
+            <span class="status-dot"></span>
+            <span id="status-text">Ready</span>
+          </span>
+
+          <button id="stop" class="btn btn-secondary" type="button" disabled>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5" /></svg>
+            Stop
+          </button>
+          <button id="run" class="btn btn-primary" type="button">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6a.6.6 0 0 0 .9.5l7.6-4.8a.6.6 0 0 0 0-1L5.9 2.7a.6.6 0 0 0-.9.5z" /></svg>
+            Run
+            <kbd>Ctrl ↵</kbd>
+          </button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="card card-editor">
+          <header class="card-head">
+            <span class="card-title">
+              <span class="file-dot"></span>
+              program.bas
+            </span>
+            <span id="caret" class="meta"></span>
+          </header>
+          <div class="editor-wrap">
+            <div id="error-mark" class="error-mark" hidden><span id="error-text"></span></div>
+            <textarea
+              id="editor"
+              wrap="off"
+              spellcheck="false"
+              autocapitalize="off"
+              autocomplete="off"
+              aria-label="BASIC source"
+            ></textarea>
+          </div>
+        </section>
+
+        <div class="stage">
+          <section id="screen-card" class="card card-screen">
+            <header class="card-head">
+              <span class="card-title">Screen</span>
+              <span id="engine-badge" class="badge"></span>
+              <span id="focus-hint" class="meta focus-hint">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4" width="13" height="8" rx="1.5" /><path d="M4 7h1M7 7h2M11 7h1M5 9.5h6" /></svg>
+                <span id="focus-text">Click the screen to use the keyboard</span>
+              </span>
+            </header>
+            <div id="screen-frame" class="screen-frame">
+              <canvas
+                id="screen"
+                width="320"
+                height="200"
+                tabindex="0"
+                aria-label="Program screen. Click it to send key presses to the program."
+              ></canvas>
+            </div>
+          </section>
+
+          <section class="card card-console">
+            <header class="card-head">
+              <span class="card-title">Console</span>
+              <button id="clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+            </header>
+            <pre id="console" class="console" aria-live="polite"></pre>
+            <form id="input-row" class="input-row" hidden autocomplete="off">
+              <label id="input-prompt" for="input-field"></label>
+              <input id="input-field" type="text" spellcheck="false" />
+              <button class="btn btn-primary btn-sm" type="submit">Enter</button>
+            </form>
+          </section>
+        </div>
+      </main>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

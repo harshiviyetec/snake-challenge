@@ -1,25 +1,244 @@
-// Owner: Person B. Wires editor, screen, console and RUN/STOP.
-// TODO(B, Step 2): real screen + fake "rings" demo on RUN; TODO(B, Step 5): swap in the real Engine.
+// Owner: Person B. Wires editor, screen, console, keyboard, sound and RUN/STOP together.
+// Uses the real engine as soon as src/engine exports createEngine(); until then a screen
+// self-test (demo-engine.ts) runs instead, so the page can be tried on its own.
 
+import type { CompileError, Engine } from "../engine";
+import * as engineModule from "../engine";
+import { BrowserHost } from "../host/browser";
+import { Keyboard } from "../host/keyboard";
+import { Screen } from "../host/screen";
+import { Sound } from "../host/sound";
+import { SCREEN_HEIGHT, SCREEN_WIDTH } from "../host/types";
+import { ConsoleView } from "./console";
+import { DemoEngine } from "./demo-engine";
 import { setupEditor } from "./editor";
 
+const STORAGE_KEY = "basic-snake:source";
+
 const STARTER = `10 REM BASIC SNAKE CHALLENGE
-20 PRINT "READY."
+20 CLS
+30 FOR R=10 TO 90 STEP 10
+40   CIRCLE 160,100,R,R/10
+50 NEXT R
+60 TEXT 112,96,"READY.",15
+70 PRINT "HELLO FROM BASIC"
+80 END
 `;
 
+/** Every .bas file in programs/, keyed like "examples/move-dot.bas". */
+const EXAMPLES: Record<string, string> = Object.fromEntries(
+  Object.entries(
+    import.meta.glob<string>("../../programs/**/*.bas", { query: "?raw", import: "default", eager: true }),
+  ).map(([path, source]) => [path.replace(/^.*\/programs\//, ""), source]),
+);
+
+type State = "ready" | "running" | "waiting" | "error";
+const STATE_LABEL: Record<State, string> = {
+  ready: "Ready",
+  running: "Running",
+  waiting: "Waiting for input",
+  error: "Error",
+};
+
+/** CONTRACT §7 format: "?<KIND> ERROR IN <line>". Accepts a full message or just the kind. */
+export function formatError(e: CompileError): string {
+  return e.message.startsWith("?") ? e.message : `?${e.message.toUpperCase()} ERROR IN ${e.line}`;
+}
+
+function createEngine(): { engine: Engine; real: boolean } {
+  // Looked up by name so this file compiles before Person A adds the export.
+  const create: unknown = Reflect.get(engineModule, "createEngine");
+  if (typeof create === "function") return { engine: (create as () => Engine)(), real: true };
+  return { engine: new DemoEngine(), real: false };
+}
+
+function loadSource(): string {
+  try {
+    return localStorage.getItem(STORAGE_KEY) ?? STARTER;
+  } catch {
+    return STARTER;
+  }
+}
+
+function saveSource(source: string): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, source);
+  } catch {
+    /* private mode or storage blocked: the program just isn't remembered */
+  }
+}
+
+/** Restart a CSS animation class on an element. */
+function replay(el: HTMLElement, className: string): void {
+  el.classList.remove(className);
+  void el.offsetWidth;
+  el.classList.add(className);
+}
+
 export function startApp(): void {
-  const editor = document.querySelector<HTMLTextAreaElement>("#editor")!;
-  const status = document.querySelector<HTMLSpanElement>("#status")!;
-  const out = document.querySelector<HTMLPreElement>("#console")!;
+  const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
-  setupEditor(editor, STARTER);
+  const runBtn = $<HTMLButtonElement>("#run");
+  const stopBtn = $<HTMLButtonElement>("#stop");
+  const status = $("#status");
+  const statusText = $("#status-text");
+  const canvas = $<HTMLCanvasElement>("#screen");
+  const frame = $("#screen-frame");
+  const screenCard = $("#screen-card");
+  const focusText = $("#focus-text");
+  const examples = $<HTMLSelectElement>("#examples");
 
-  document.querySelector("#run")!.addEventListener("click", () => {
-    status.textContent = "RUNNING";
-    out.textContent = "Engine not connected yet.\n";
-    status.textContent = "READY.";
+  // ---- parts -------------------------------------------------------------
+  const editor = setupEditor(
+    { textarea: $("#editor"), mark: $("#error-mark"), markText: $("#error-text"), caret: $("#caret") },
+    loadSource(),
+  );
+  const screen = new Screen(canvas);
+  const keyboard = new Keyboard();
+  const sound = new Sound();
+  const term = new ConsoleView(
+    { output: $("#console"), form: $("#input-row"), prompt: $("#input-prompt"), field: $("#input-field") },
+    (waiting) => {
+      if (!running) return;
+      setState(waiting ? "waiting" : "running");
+      if (!waiting) canvas.focus();
+    },
+  );
+  const host = new BrowserHost(screen, keyboard, sound, term);
+  keyboard.attach(canvas);
+
+  const { engine, real } = createEngine();
+  const badge = $("#engine-badge");
+  badge.textContent = real ? "Engine" : "Self-test";
+  badge.classList.add(real ? "live" : "demo");
+  badge.title = real ? "Running your BASIC program" : "The BASIC engine isn't connected yet";
+
+  // ---- state -------------------------------------------------------------
+  let running = false;
+  let failed = false;
+  let state: State = "ready";
+
+  function setState(next: State): void {
+    if (next === state) return;
+    state = next;
+    status.dataset.state = next;
+    statusText.textContent = STATE_LABEL[next];
+    replay(status, "changed");
+    runBtn.disabled = running;
+    stopBtn.disabled = !running;
+  }
+
+  function showError(e: CompileError): void {
+    failed = true;
+    const msg = formatError(e);
+    if (term.lastLine() !== msg) term.printStyled(msg + "\n", "err"); // the engine may print it too
+    editor.markError(e.line, msg.replace(/^\?/, ""));
+  }
+
+  engine.onError(showError);
+
+  async function run(): Promise<void> {
+    if (running) return;
+    running = true;
+    failed = false;
+    sound.unlock();
+    term.clear();
+    editor.markError(null);
+    host.reset();
+    replay(frame, "boot");
+    setState("running");
+    runBtn.disabled = true;
+    stopBtn.disabled = false;
+
+    const errors = engine.load(editor.value);
+    if (errors.length > 0) {
+      errors.forEach(showError);
+      editor.markError(errors[0].line, formatError(errors[0]).replace(/^\?/, ""));
+      finish();
+      return;
+    }
+
+    canvas.focus();
+    try {
+      await engine.run(host);
+    } catch (err) {
+      failed = true;
+      term.printStyled(`?INTERNAL ERROR: ${err instanceof Error ? err.message : String(err)}\n`, "err");
+      console.error(err);
+    }
+    finish();
+  }
+
+  function finish(): void {
+    running = false;
+    term.cancelInput();
+    host.present();
+    term.flush();
+    setState(failed ? "error" : "ready");
+    runBtn.disabled = false;
+    stopBtn.disabled = true;
+  }
+
+  function stop(): void {
+    if (!running) return;
+    engine.stop();
+    term.cancelInput();
+    sound.stopAll();
+  }
+
+  // ---- controls ----------------------------------------------------------
+  runBtn.addEventListener("click", () => void run());
+  stopBtn.addEventListener("click", stop);
+  $("#clear").addEventListener("click", () => term.clear());
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      void run();
+    }
   });
-  document.querySelector("#stop")!.addEventListener("click", () => {
-    status.textContent = "READY.";
+
+  let saveTimer = 0;
+  editor.onChange((source) => {
+    clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(() => saveSource(source), 300);
   });
+
+  for (const name of Object.keys(EXAMPLES).sort()) {
+    examples.add(new Option(name, name));
+  }
+  examples.addEventListener("change", () => {
+    const source = EXAMPLES[examples.value];
+    if (source !== undefined) {
+      stop();
+      editor.value = source;
+      saveSource(source);
+      editor.focus();
+    }
+    examples.value = "";
+  });
+
+  // ---- screen focus and sharp scaling -------------------------------------
+  canvas.addEventListener("focus", () => {
+    screenCard.classList.add("focused");
+    focusText.textContent = "Keys go to the program";
+  });
+  canvas.addEventListener("blur", () => {
+    screenCard.classList.remove("focused");
+    focusText.textContent = "Click the screen to use the keyboard";
+  });
+  canvas.addEventListener("pointerdown", () => canvas.focus());
+
+  /** Biggest whole-number zoom that fits, so every BASIC pixel is the same size. */
+  function fitScreen(): void {
+    const pad = 24;
+    const w = frame.clientWidth - pad, h = frame.clientHeight - pad;
+    let scale = Math.min(w / SCREEN_WIDTH, h / SCREEN_HEIGHT);
+    if (scale >= 1) scale = Math.floor(scale);
+    scale = Math.max(scale, 0.25);
+    canvas.style.width = `${SCREEN_WIDTH * scale}px`;
+    canvas.style.height = `${SCREEN_HEIGHT * scale}px`;
+  }
+  new ResizeObserver(fitScreen).observe(frame);
+  fitScreen();
 }
