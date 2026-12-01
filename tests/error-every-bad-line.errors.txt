@@ -1,0 +1,2 @@
+Line 3: "set" needs "to", like: set x to 5
+Line 4: I don't know the word "sya". Did you mean "say"?

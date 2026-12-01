@@ -1,0 +1,25 @@
+42
+Hi Ada
+13
+10
+7
+4
+1
+3
+0
+2
+4
+four
+exactly 4
+symbols work
+Score 12
+1
+9
+-4
+9
+ABCdef
+nak
+snke
+5
+case ignored
+0

@@ -7,6 +7,8 @@
 //   <name>.keys.txt      keys to press, one per line, as the Host sends them ("D", "UP", " ").
 //                        The run stops a few frames after the last key is read, so
 //                        `forever` programs can be tested.
+//   <name>.errors.txt    the errors the program must give, one "Line <n>: <message>" per line,
+//                        grammar errors first. Without this file, any error fails the test.
 //
 // Until Person A exports createEngine(), every test is skipped and `npm test` stays green.
 
@@ -16,7 +18,8 @@ import { describe, expect, it } from "vitest";
 import { describeErrors, findCreateEngine, runProgram } from "./run-program";
 
 const dir = __dirname;
-const programs = readdirSync(dir).filter((f) => f.endsWith(".bas")).map((f) => f.slice(0, -4));
+const programsDir = join(dir, "..", "programs");
+const tests = readdirSync(dir).filter((f) => f.endsWith(".bas")).map((f) => f.slice(0, -4));
 const createEngine = findCreateEngine();
 
 /** Reads tests/<name><ext>, or undefined if it doesn't exist. Line endings normalised. */
@@ -30,12 +33,13 @@ function lines(text: string): string[] {
 }
 
 describe("BASIC test programs", () => {
-  for (const name of programs) {
+  for (const name of tests) {
     it.skipIf(!createEngine)(`${name}.bas`, async () => {
       const source = readSide(name, ".bas")!;
       const expected = readSide(name, ".expected.txt");
       const pixels = readSide(name, ".pixels.txt");
       const keysFile = readSide(name, ".keys.txt");
+      const errorsFile = readSide(name, ".errors.txt");
       const keys = keysFile === undefined ? [] : lines(keysFile);
 
       const result = await runProgram(createEngine!, source, {
@@ -43,8 +47,8 @@ describe("BASIC test programs", () => {
         framesAfterKeys: keysFile === undefined ? undefined : 3,
       });
 
-      expect(describeErrors(result.compileErrors), "grammar errors").toBe("");
-      expect(describeErrors(result.runErrors), "running errors").toBe("");
+      const errors = describeErrors([...result.compileErrors, ...result.runErrors]);
+      expect(errors, "errors").toBe(errorsFile === undefined ? "" : lines(errorsFile).join("\n"));
       expect(result.timedOut, "program did not finish in time").toBe(false);
 
       if (expected !== undefined) {
@@ -64,4 +68,41 @@ describe("BASIC test programs", () => {
       }
     });
   }
+});
+
+describe("programs/ folder", () => {
+  const files = readdirSync(programsDir, { recursive: true })
+    .map(String)
+    .filter((f) => f.endsWith(".bas"));
+
+  for (const file of files) {
+    it.skipIf(!createEngine)(`${file.replace(/\\/g, "/")} has no grammar errors`, () => {
+      const source = readFileSync(join(programsDir, file), "utf8");
+      expect(describeErrors(createEngine!().load(source))).toBe("");
+    });
+  }
+});
+
+describe("snake.bas", () => {
+  const source = () => readFileSync(join(programsDir, "snake.bas"), "utf8");
+
+  it.skipIf(!createEngine)("starts on space, then crashes into the top wall", async () => {
+    // Space starts the game. The snake starts at row 12 heading right; UP sends it
+    // into the top wall after 13 moves, which shows the game-over message.
+    const result = await runProgram(createEngine!, source(), { keys: [" ", "UP"], framesAfterKeys: 30 });
+
+    expect(describeErrors([...result.compileErrors, ...result.runErrors])).toBe("");
+    const written = result.host.texts.map((t) => t.s);
+    expect(written).toContain("SNAKE");
+    expect(written.some((s) => s.startsWith("SCORE "))).toBe(true);
+    expect(written).toContain("GAME OVER - press space");
+  });
+
+  it.skipIf(!createEngine)("draws the snake in snake_color on the 8x8 grid", async () => {
+    // One frame after starting: the head is at cell (21, 12) → pixels from (168, 96).
+    const result = await runProgram(createEngine!, source(), { keys: [" "], framesAfterKeys: 2 });
+
+    expect(describeErrors([...result.compileErrors, ...result.runErrors])).toBe("");
+    expect(result.host.point(168 + 4, 96 + 4)).toBe(10); // light green, the default snake_color
+  });
 });

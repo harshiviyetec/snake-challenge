@@ -37,4 +37,6 @@ for (const file of readdirSync(benchDir).filter((f) => f.endsWith(".bas")).sort(
 const now = new Date();
 const time = `${now.getHours()}:${String(now.getMinutes()).padStart(2, "0")}`;
 console.log("\nAdd this row to BENCHMARKS.md:");
-console.log(`| ${time} | ${change} | ${rate(output, "STMT/S")} | ${rate(output, "PX/S")} |`);
+const mandel = output.match(/MANDELBROT:\s*([\d.eE+-]+)/);
+const mandelSeconds = mandel ? Number(mandel[1]).toFixed(2) : "?";
+console.log(`| ${time} | ${change} | ${rate(output, "STMT/S")} | ${rate(output, "PX/S")} | ${mandelSeconds} |`);
