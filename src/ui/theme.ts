@@ -35,35 +35,46 @@ export function setupThemeToggle(button: HTMLButtonElement): void {
     }
   })();
 
-  const current = (): Theme => (root.dataset.theme === "light" ? "light" : "dark");
+  // The theme we're showing or switching to. Kept here, not read back from the page: the animated
+  // switch updates the page a moment later, and a second quick click must see the first one.
+  let theme: Theme = pickTheme(savedTheme(store), system.matches);
+  let animating: { skipTransition(): void } | null = null;
 
-  function apply(theme: Theme): void {
-    root.dataset.theme = theme;
-    const next = otherTheme(theme);
+  function apply(t: Theme): void {
+    root.dataset.theme = t;
+    const next = otherTheme(t);
     button.setAttribute("aria-label", `Switch to ${next} theme`);
     button.title = `Switch to ${next} theme`;
-    button.dataset.theme = theme;
+    button.dataset.theme = t;
   }
 
-  apply(pickTheme(savedTheme(store), system.matches));
+  apply(theme);
 
   // Follow the system while the viewer hasn't chosen.
   system.addEventListener("change", (e) => {
-    if (savedTheme(store) === null) apply(e.matches ? "light" : "dark");
+    if (savedTheme(store) !== null) return;
+    theme = e.matches ? "light" : "dark";
+    apply(theme);
   });
 
   button.addEventListener("click", () => {
-    const next = otherTheme(current());
+    theme = otherTheme(theme);
+    const target = theme;
     try {
-      store?.setItem(THEME_KEY, next);
+      store?.setItem(THEME_KEY, target);
     } catch {
       /* not remembered, still switches */
     }
 
+    // A click during a running switch finishes it at once, then starts the new one.
+    animating?.skipTransition();
+    animating = null;
+
+    type Transition = { ready: Promise<void>; finished: Promise<void>; skipTransition(): void };
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => Transition };
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } };
     if (!doc.startViewTransition || reduced) {
-      apply(next);
+      apply(target);
       return;
     }
 
@@ -71,7 +82,11 @@ export function setupThemeToggle(button: HTMLButtonElement): void {
     const r = button.getBoundingClientRect();
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
     const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-    const transition = doc.startViewTransition(() => apply(next));
+    const transition = doc.startViewTransition(() => apply(target));
+    animating = transition;
+    transition.finished.finally(() => {
+      if (animating === transition) animating = null;
+    }).catch(() => {});
     transition.ready
       .then(() => {
         root.animate(
