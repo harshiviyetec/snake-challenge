@@ -10,6 +10,18 @@ function setup() {
   return { engine, errors, host: new HeadlessHost() };
 }
 
+describe("createEngine smoke test", () => {
+  it("loads an empty program, runs it, stops and has no variables", async () => {
+    const { engine, errors, host } = setup();
+    expect(engine.load("")).toEqual([]);
+    await engine.run(host);
+    expect(host.frames).toBe(1);
+    expect(errors).toEqual([]);
+    expect(() => engine.stop()).not.toThrow();
+    expect(engine.getVars()).toEqual({});
+  });
+});
+
 describe("createEngine (skeleton)", () => {
   it("loads a program without errors and runs it", async () => {
     const { engine, errors, host } = setup();
